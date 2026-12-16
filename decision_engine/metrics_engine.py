@@ -1,3 +1,9 @@
+"""
+LiveCold metrics engine.
+Accumulates fleet-wide counters (cargo value monitored, diversions,
+CO2 impact, value saved) that the dashboard exposes as KPIs.
+"""
+
 class MetricsEngine:
     def __init__(self):
         self.total_events           = 0

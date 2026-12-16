@@ -14,7 +14,14 @@ if ! lsof -i :1883 > /dev/null 2>&1; then
     # Check if Mosquitto is already running
     if ! pgrep -x "mosquitto" > /dev/null; then
         echo "⚠️  Starting Mosquitto..."
-        /opt/homebrew/sbin/mosquitto -d 2>/dev/null || brew services start mosquitto
+        # Generic lookup: use MOSQUITTO_BIN if set, otherwise rely on PATH.
+        MOSQUITTO_BIN="${MOSQUITTO_BIN:-mosquitto}"
+        if command -v "$MOSQUITTO_BIN" > /dev/null 2>&1; then
+            "$MOSQUITTO_BIN" -d 2>/dev/null || true
+        else
+            echo "   '$MOSQUITTO_BIN' not found on PATH."
+            echo "   Install Mosquitto or set MOSQUITTO_BIN to the broker binary."
+        fi
         sleep 2
     fi
 fi

@@ -1,7 +1,7 @@
 [project]
-name = "livecold-hackathon"
+name = "livecold"
 version = "0.1.0"
-description = "Add your description here"
+description = "LiveCold — real-time cold chain intelligence platform: IoT monitoring, anomaly filtering, diversion decisions, and Pathway-powered SOP retrieval."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,3 +1,13 @@
+"""
+LiveCold decision engine orchestrator.
+Combines the sigmoid risk model, diversion cost optimizer, and metrics
+engine into a single evaluation step for one shipment.
+
+Usage:
+    from decision_engine.evaluator import evaluate_shipment
+    result = evaluate_shipment(shipment_state)
+"""
+
 from decision_engine.risk_model import compute_risk
 from decision_engine.diversion_optimizer import compute_diversion_decision
 from decision_engine.metrics_engine import MetricsEngine

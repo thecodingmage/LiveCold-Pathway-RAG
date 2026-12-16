@@ -11,7 +11,9 @@ services:
   # LiveCold Application (Dashboard + Pipeline + Simulators)
   livecold:
     build: .
-    image: tarun1948/livecold:latest
+    # Generic local image tag by default; override with LIVECOLD_IMAGE to
+    # point at an alternative registry/repository.
+    image: ${LIVECOLD_IMAGE:-livecold:latest}
     ports:
       - "5050:5050"
     env_file:

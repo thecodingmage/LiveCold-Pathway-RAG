@@ -1,14 +1,14 @@
 # RAG Response Performance Analysis & Recommendations
 
-After reviewing your entire RAG pipeline ([pathway_rag_pipeline.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline.py), [pathway_rag_pipeline_v2.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py), [pathway_integrated_full.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_integrated_full.py)), I identified **6 major bottlenecks** and concrete solutions for each.
+This document reviews the LiveCold RAG pipeline ([pathway_rag_pipeline.py](pipeline/pathway_rag_pipeline.py), [pathway_rag_pipeline_v2.py](pipeline/pathway_rag_pipeline_v2.py), [pathway_integrated_full.py](pipeline/pathway_integrated_full.py)) and records **6 major bottlenecks** together with a concrete fix for each.
 
 ---
 
 ## Bottleneck 1: Disk I/O on Every Single Query (V2)
 
-**File:** [pathway_rag_pipeline_v2.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py) — [build_answer()](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline.py#60-95) → [_read_sop_files_from_disk()](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py#67-84)
+**File:** [pathway_rag_pipeline_v2.py](pipeline/pathway_rag_pipeline_v2.py) — [build_answer()](pipeline/pathway_rag_pipeline.py#L60-L95) → [_read_sop_files_from_disk()](pipeline/pathway_rag_pipeline_v2.py#L67-L84)
 
-Every query triggers a full re-read of **all** SOP files from disk (lines 102–147). This means `os.listdir()` + `open()` + [read()](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py#67-84) for each file on **every single request**.
+Every query triggers a full re-read of **all** SOP files from disk (lines 102–147). This means `os.listdir()` + `open()` + [read()](pipeline/pathway_rag_pipeline_v2.py#L67-L84) for each file on **every single request**.
 
 ### ✅ Solution: In-Memory Cache with File-Watcher Invalidation
 
@@ -44,9 +44,9 @@ def _read_sop_files_cached() -> str:
 
 ## Bottleneck 2: LLM Model Fallback Cascade
 
-**Files:** Both [pathway_rag_pipeline.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline.py) (line 80–92) and [pathway_rag_pipeline_v2.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py) (line 133–145)
+**Files:** Both [pathway_rag_pipeline.py](pipeline/pathway_rag_pipeline.py) (line 80–92) and [pathway_rag_pipeline_v2.py](pipeline/pathway_rag_pipeline_v2.py) (line 133–145)
 
-The [build_answer()](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline.py#60-95) UDF iterates through **all API keys × all models** sequentially, with a 30s timeout each. Worst case: **4 keys × 3 models × 30s = 360 seconds** before returning a failure.
+The [build_answer()](pipeline/pathway_rag_pipeline.py#L60-L95) UDF iterates through **all API keys × all models** sequentially, with a 30s timeout each. Worst case: **4 keys × 3 models × 30s = 360 seconds** before returning a failure.
 
 ### ✅ Solution A: Reduce Timeout + Fail Fast
 
@@ -90,7 +90,7 @@ def build_answer(query: str) -> str:
 
 ## Bottleneck 3: No Context Truncation Strategy
 
-**File:** [pathway_rag_pipeline_v2.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py) — line 131: `sop_context[:12000]`
+**File:** [pathway_rag_pipeline_v2.py](pipeline/pathway_rag_pipeline_v2.py) — line 131: `sop_context[:12000]`
 
 The SOP file is 12,397 chars and you're sending 12,000 chars of raw text to the LLM. This is:
 - **Slow:** More tokens = slower LLM response
@@ -133,7 +133,7 @@ def _get_relevant_chunks(query: str, sop_text: str, max_chars: int = 4000) -> st
 
 ## Bottleneck 4: `litellm` Import Inside UDF
 
-**Files:** Both pipelines — `import litellm as _litellm` inside [build_answer()](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline.py#60-95)
+**Files:** Both pipelines — `import litellm as _litellm` inside [build_answer()](pipeline/pathway_rag_pipeline.py#L60-L95)
 
 The `import litellm` statement runs **on every query invocation**. While Python caches modules, the import machinery still has overhead, and litellm itself does initialization work on import.
 
@@ -155,7 +155,7 @@ def build_answer(query: str) -> str:
 
 ## Bottleneck 5: `autocommit_duration_ms=50` is Too Aggressive
 
-**File:** [pathway_rag_pipeline_v2.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_rag_pipeline_v2.py) — line 196
+**File:** [pathway_rag_pipeline_v2.py](pipeline/pathway_rag_pipeline_v2.py) — line 196
 
 A 50ms autocommit means Pathway processes every micro-batch very frequently, creating overhead. For a Q&A endpoint where queries arrive sporadically, this is unnecessary churn.
 
@@ -181,7 +181,7 @@ queries, response_writer = pw.io.http.rest_connector(
 
 ## Bottleneck 6: Full Pipeline (Integrated) has No LLM Response Caching
 
-**File:** [pathway_integrated_full.py](file:///d:/liveCold4/Pathway-Hackathon/pathway_integrated_full.py)
+**File:** [pathway_integrated_full.py](pipeline/pathway_integrated_full.py)
 
 Identical alert queries (same shipment + same risk + same temp) call the LLM every single time. In a streaming pipeline with sliding windows, many consecutive alerts may produce **identical RAG queries**.
 
@@ -219,11 +219,12 @@ def _cached_llm_call(prompt_hash: str, prompt: str) -> str:
 > [!IMPORTANT]
 > **Bottlenecks #2 (fallback cascade) and #3 (context truncation) are the biggest wins.** The LLM call itself dominates latency (~2-8s), so reducing prompt size and avoiding unnecessary retries will have the most dramatic effect.
 
-## Would You Like Me to Implement These?
+## Recommended Implementation Order
 
-Let me know which fixes you'd like me to apply. I'd recommend starting with:
-1. **#2** — Reduce timeout + try last-working combo first
-2. **#3** — Add relevance filtering to reduce prompt size
-3. **#1** — Add SOP file caching
+Apply the fixes in this order:
+
+1. **#2** — Reduce the LLM timeout and try the last working key/model combo first.
+2. **#3** — Add relevance filtering to reduce the prompt size.
+3. **#1** — Add SOP file caching.
 
 These three alone should cut typical response time by **40-60%**.

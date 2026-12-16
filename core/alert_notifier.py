@@ -5,8 +5,9 @@ Handles 3 notification conditions:
   2. Repeated anomalies (3+ in 10 min from same truck) → WhatsApp to driver/ops team
   3. Delivery complete → Email to client with full compliance report
 
-For hackathon: notifications are simulated (logged + stored in memory).
-Real integrations (Twilio WhatsApp API, SMTP) can be plugged in via config.
+Notifications are simulated in this deployment (logged and stored in
+memory). Real channels (Twilio WhatsApp API, SMTP) can be plugged in
+through configuration without changing call sites.
 """
 
 import time

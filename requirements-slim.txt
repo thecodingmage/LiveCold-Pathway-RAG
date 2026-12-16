@@ -5,7 +5,7 @@ paho-mqtt
 litellm
 python-dotenv
 requests
-# Pathway framework (core of the hackathon)
+# Pathway framework (core streaming engine)
 pathway
 # Local embeddings (no API calls)
 sentence-transformers

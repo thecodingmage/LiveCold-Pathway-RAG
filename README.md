@@ -17,9 +17,9 @@
 ---
 
 **India loses ₹92,000 Crore annually in cold chain failures.**
-LiveCold prevents this with real-time AI that monitors, predicts, decides, and acts — in milliseconds.
+LiveCold counters this with real-time AI that monitors, predicts, decides, and acts in milliseconds.
 
-[Features](#-features) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [How It Works](#-how-it-works) · [API Reference](#-api-reference)
+[Features](#-features) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [Health Check](#-health-check--configuration-validation) · [How It Works](#-how-it-works) · [API Reference](#-api-reference)
 
 </div>
 
@@ -40,7 +40,7 @@ LiveCold is an **end-to-end cold chain intelligence platform** that goes beyond 
 | 🌡️ **4-Stream IoT Monitoring** | Temperature, GPS, reefer telemetry, and door/shock events — 25 trucks streaming every 2 seconds |
 | 🛡️ **4-Layer Anomaly Detection** | Filters sensor glitches *before* they trigger false decisions (physical bounds, rate-of-change, z-score, stuck sensor) |
 | 🧠 **Sigmoid Risk Model** | Probability-based risk scoring — not binary IF/ELSE rules |
-| 💰 **Cost-Benefit Diversion** | Compares `expected cargo loss` vs `diversion cost` — only diverts when economically rational |
+| 💰 **Cost-Benefit Diversion** | Compares `expected cargo loss` against `diversion cost` — only diverts when economically rational |
 | 🏭 **Intelligent Hub Matching** | 15 Indian hubs filtered by temp-zone compatibility, capacity, and traffic-aware ETA |
 | 🔀 **Live GPS Re-Routing** | Diverted trucks physically change course on the map toward the assigned hub |
 | 📲 **Interactive Notifications** | Drivers receive diversion proposals and must ACCEPT before GPS re-routing |
@@ -169,7 +169,7 @@ sequenceDiagram
 
 **1. Departure** — 25 trucks leave cities across India carrying vaccines, dairy, seafood, frozen meat, and more. Temperature ranges come from the **SOP document** — the single source of truth.
 
-**2. Anomaly Filtering** — A sensor reads -999°C? Our **4-layer filter** catches it instantly:
+**2. Anomaly Filtering** — A sensor reads -999°C? The **4-layer filter** catches it instantly:
 
 | Layer | What It Catches | Action |
 |-------|----------------|--------|
@@ -183,7 +183,7 @@ sequenceDiagram
 risk = σ(deviation × 1.8 + exposure × 0.2) × ETA_factor
 ```
 
-**4. Diversion Decision** — Cost optimizer compares:
+**4. Diversion Decision** — The cost optimizer compares:
 ```
 Expected Loss (Continue) = P(spoilage) × Cargo Value     = ₹6,96,000
 Total Divert Cost        = Fuel + Residual Risk × Value  = ₹1,596
@@ -191,20 +191,20 @@ Total Divert Cost        = Fuel + Residual Risk × Value  = ₹1,596
 ₹6,96,000 > ₹1,596 → DIVERT ✅  (Net saving: ₹6,94,404)
 ```
 
-**5. Hub Selection** — Not just "nearest" — the **smartest** hub. 5 filters:
+**5. Hub Selection** — Not just "nearest" — the **smartest** hub. Five filters apply in order:
 - ✅ Available (not in maintenance)
 - 🌡️ Correct temperature zone (Ultra-Cold for vaccines, Chilled for dairy)
 - 📦 Has capacity (available tonnes > cargo weight)
 - 🚗 Best traffic-aware ETA (congestion zones for Delhi, Mumbai, Bangalore...)
 - 🔧 Repair station capability (for anomaly-triggered alerts)
 
-**6. Action & Driver Acceptance** — Driver gets a dashboard notification with the proposed hub, Google Maps link, and ETA. The truck only diverts *after* the driver clicks **Accept** on their interactive mobile dashboard. The main dashboard updates live.
+**6. Action & Driver Acceptance** — The driver receives a dashboard notification with the proposed hub, Google Maps link, and ETA. The truck only diverts *after* the driver clicks **Accept** on their mobile dashboard. The main dashboard updates live.
 
 ---
 
 ## 🎛️ Three Routing Modes
 
-Each shipment gets a routing mode that changes how the diversion optimizer behaves:
+Each shipment carries a routing mode that changes how the diversion optimizer behaves:
 
 | Mode | Default For | Behavior |
 |------|------------|----------|
@@ -240,7 +240,7 @@ queries, response_writer = pw.io.http.rest_connector(
 results = queries.select(result=build_answer(queries.prompt))
 ```
 
-**The magic:** Edit the SOP file → Pathway detects the change → Next query automatically uses updated content → Answer cites the new §sections. **No restart. No redeployment. 2-second latency.**
+Edit the SOP file → Pathway detects the change → the next query automatically uses the updated content → the answer cites the new §sections. No restart, no redeployment, roughly 2-second latency.
 
 ---
 
@@ -254,12 +254,11 @@ results = queries.select(result=build_answer(queries.prompt))
 ### Local Setup
 
 ```bash
-# 1. Clone & setup
-git clone https://github.com/di35117/Pathway-Hackathon.git
-cd Pathway-Hackathon
-git checkout Tarun
+# 1. Clone and enter the repository
+git clone https://github.com/deeperos2006-del/LiveCold-Pathway-RAG.git
+cd LiveCold-Pathway-RAG
 
-# 2. Create virtual environment
+# 2. Create a virtual environment
 python3.11 -m venv .venv-slim
 source .venv-slim/bin/activate
 pip install -r requirements-slim.txt
@@ -267,10 +266,14 @@ pip install -r requirements-slim.txt
 # 3. Configure
 echo "GOOGLE_API_KEY=your_gemini_key" > .env
 
-# 4. Start MQTT broker
+# 4. Validate configuration before launching (optional but recommended)
+python main.py health --skip-mqtt   # configuration only
+python main.py health               # includes MQTT broker probe
+
+# 5. Start the MQTT broker
 mosquitto -c mosquitto.conf -d
 
-# 5. Launch (3 terminals)
+# 6. Launch (3 terminals)
 python main.py mqtt         # Terminal 1: Intelligence Pipeline
 python main.py dashboard    # Terminal 2: Dashboard (http://localhost:5050)
 python main.py sim-all      # Terminal 3: All 4 IoT Simulators
@@ -287,6 +290,10 @@ docker-compose up -d
 # Dashboard: http://localhost:5050
 ```
 
+The compose file builds a local image tagged `livecold:latest` by default.
+Set `LIVECOLD_IMAGE` to publish or pull from a different repository, for
+example `LIVECOLD_IMAGE=registry.example.com/team/livecold:1.0 docker-compose up -d`.
+
 ### Access Points
 
 | Service | URL |
@@ -297,6 +304,60 @@ docker-compose up -d
 | 📄 SOP Editor | http://localhost:5050/sop-editor |
 | 📚 RAG API | http://localhost:8765/v2/answer |
 | ❤️ Health Check | http://localhost:5050/health |
+
+---
+
+## 🩺 Health Check & Configuration Validation
+
+LiveCold ships with a stdlib-only validation utility, `core/health_check.py`.
+It verifies:
+
+- Python 3.11+ is in use
+- All required runtime files are present
+- Configuration files exist (`mosquitto.conf` is reported as a warning when missing, since it is only needed for a local broker)
+- `MQTT_HOST` / `MQTT_PORT` resolve to a usable broker address (defaults: `localhost:1883`)
+- At least one LLM API key is configured (`GOOGLE_API_KEY`, `GOOGLE_API_KEY_2`, or `GEMINI_API_KEY`)
+- The SOP document exists and parses into product temperature ranges
+- Optionally, that the MQTT broker accepts TCP connections
+
+### Run it from the command line
+
+```bash
+python main.py health                # full check, including MQTT broker probe
+python main.py health --skip-mqtt    # configuration validation only
+python main.py health --root PATH    # validate a different checkout
+python main.py health --mqtt-host broker --mqtt-port 1883
+```
+
+Sample output:
+
+```
+LiveCold Health Report
+==============================================
+✓ PASS   python version       3.11.2 (requires >= 3.11)
+✓ PASS   project layout       all 11 required files present
+✓ PASS   config files         mosquitto.conf present
+✓ PASS   mqtt configuration   broker localhost:1883 (from MQTT_HOST (default))
+⚠ WARN   llm api keys         none of GOOGLE_API_KEY, GOOGLE_API_KEY_2, GEMINI_API_KEY are set — RAG answers will be unavailable
+✓ PASS   sop document         9 product temperature ranges parsed
+✓ PASS   mqtt broker          localhost:1883 accepts connections
+----------------------------------------------
+Summary: 6 passed, 1 warning(s), 0 failed
+```
+
+The command exits with status `0` when no check fails and `1` otherwise;
+warnings do not fail the run. The same validation is exposed over HTTP at
+`GET /health`, where it is reported under `config_checks` (with `status`
+set to `degraded` when any check fails).
+
+### Run the tests
+
+Unit tests for the utility live in `tests/` and use only the standard
+library, so no extra dependencies are required:
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ---
 
@@ -329,17 +390,30 @@ curl -X POST http://localhost:8765/v2/answer \
 | `/api/sop-content` | GET/POST | Read or edit the SOP document |
 | `/api/rag-query` | POST | Query SOP via RAG (with LLM fallback) |
 | `/api/sop-status` | GET | SOP sync status (last modified, change count) |
+| `/health` | GET | Uptime, live state, and configuration validation summary |
 
 ---
 
 ## 📂 Project Structure
 
 ```
-hack/
-├── main.py                         # 🎮 Unified CLI (rag, dashboard, mqtt, sim-all, etc.)
+LiveCold-Pathway-RAG/
+├── main.py                         # Unified CLI (rag, dashboard, mqtt, health, sim-all, ...)
+│
+├── core/
+│   ├── anomaly_detector.py         # 4-layer anomaly filter for sensor readings
+│   ├── alert_notifier.py           # WhatsApp/email notification engine (simulated channels)
+│   ├── hub_manager.py              # 15 hubs, traffic-aware ETA, temp-zone matching
+│   ├── sop_parser.py               # Reads temperature ranges from the SOP
+│   └── health_check.py             # Health & configuration validation utility
 │
 ├── pipeline/
-│   └── livecold_pipeline.py        # 🧠 Central brain: MQTT → Anomaly → Risk → Decision → Publish
+│   ├── livecold_pipeline.py        # Central brain: MQTT → Anomaly → Risk → Decision → Publish
+│   ├── pathway_rag_pipeline.py     # Pathway streaming RAG (initial version)
+│   ├── pathway_rag_pipeline_v2.py  # Pathway streaming RAG with caching (recommended)
+│   ├── pathway_metrics_pipeline.py # Pathway metrics aggregation
+│   ├── pathway_integrated_full.py  # Full integrated Pathway pipeline
+│   └── pathway_mqtt_bridge.py      # MQTT → Pathway table bridge
 │
 ├── decision_engine/
 │   ├── evaluator.py                # Orchestrator: risk → diversion → metrics
@@ -347,38 +421,36 @@ hack/
 │   ├── diversion_optimizer.py      # Cost vs loss optimizer (supports cost/eco modes)
 │   └── metrics_engine.py           # ₹ saved, CO₂ delta, diversion rates
 │
-├── anomaly_detector.py             # 🛡️ 4-layer anomaly filter (267 lines of defense)
-├── hub_manager.py                  # 🏭 15 hubs, traffic-aware ETA, temp-zone matching
-├── alert_notifier.py               # 📲 WhatsApp + Email notifications (3 conditions)
-├── sop_parser.py                   # 📄 Reads temp ranges from SOP (single source of truth)
-│
 ├── sim/
-│   ├── shipment_factory.py         # 🏭 25 shipments with scripted demo scenarios
-│   ├── temp_simulator.py           # 🌡️ Temperature with drift/stable/critical modes
-│   ├── gps_simulator.py            # 📍 GPS with live diversion re-routing
-│   ├── reefer_simulator.py         # ❄️ Compressor status, power draw, cycles
-│   ├── door_simulator.py           # 🚪 Door open/close + shock events
+│   ├── shipment_factory.py         # 25 shipments with scripted demo scenarios
+│   ├── temp_simulator.py           # Temperature with drift/stable/critical modes
+│   ├── gps_simulator.py            # GPS with live diversion re-routing
+│   ├── reefer_simulator.py         # Compressor status, power draw, cycles
+│   ├── door_simulator.py           # Door open/close + shock events
 │   └── config.py                   # 20 Indian cities, MQTT topics, intervals
 │
-├── pathway_rag_pipeline_v2.py      # 📚 Pathway streaming RAG (pw.io.fs.read + REST)
-├── pathway_metrics_pipeline.py     # 📊 Pathway metrics aggregation
-├── pathway_integrated_full.py      # 🔗 Full integrated Pathway pipeline
+├── dashboard/
+│   ├── app.py                      # Flask server (1000+ lines, 20+ routes)
+│   └── templates/
+│       ├── index_1.html            # Main dashboard (map + alerts + metrics)
+│       ├── driver_1.html           # Interactive mobile driver dashboard
+│       ├── analytics_1.html        # Carbon credits + anomaly analytics
+│       └── sop_editor_1.html       # Live SOP editor + RAG tester
 │
-│   ├── dashboard/
-│   │   ├── app.py                      # 🌐 Flask server (1061 lines, 20+ routes)
-│   │   └── templates/
-│   │       ├── index_1.html            # Main dashboard (map + alerts + metrics)
-│   │       ├── driver_1.html           # 📱 Interactive mobile driver dashboard
-│   │       ├── analytics_1.html        # 📈 Carbon credits + anomaly analytics
-│   │       └── sop_editor_1.html       # 📄 Live SOP editor + RAG tester
+├── tests/
+│   └── test_health_check.py        # Unit tests for the health utility
+│
+├── scripts/
+│   └── replay.sh                   # Starts all components for a demo
 │
 ├── watched_docs/
-│   └── cold_chain_SOP.txt          # 📋 SOP document (10 sections, 399 lines)
+│   └── cold_chain_SOP.txt          # SOP document (single source of truth)
 │
-├── Dockerfile                      # 🐳 Multi-component Docker image
+├── data/                           # Sample CSV exports (shipments, temp events)
+├── Dockerfile                      # Multi-component Docker image
 ├── docker-compose.yml              # Full stack with Mosquitto
 ├── requirements-slim.txt           # Python dependencies
-└── mosquitto.conf                  # MQTT broker config
+└── mosquitto.conf                  # MQTT broker configuration
 ```
 
 ---
@@ -389,7 +461,11 @@ hack/
 |----------|---------|-------------|
 | `GOOGLE_API_KEY` | — | Primary Gemini API key (required for RAG) |
 | `GOOGLE_API_KEY_2` | — | Backup API key (auto-rotates on rate limit) |
+| `GEMINI_API_KEY` | — | Alternative key variable recognized by the RAG pipelines |
 | `MQTT_HOST` | `localhost` | MQTT broker hostname |
+| `MQTT_PORT` | `1883` | MQTT broker port |
+| `LIVECOLD_IMAGE` | `livecold:latest` | Docker image tag used by `docker-compose.yml` |
+| `MOSQUITTO_BIN` | `mosquitto` | Path to the Mosquitto binary for `scripts/replay.sh` |
 
 ---
 
@@ -437,12 +513,6 @@ hack/
 
 ---
 
-## 👥 Team
+## 👥 Attribution
 
-Built for the **Pathway Real-Time AI Hackathon** — demonstrating real-time streaming intelligence for India's cold chain logistics.
-
----
-
-## 📄 License
-
-MIT
+Developed for the **Pathway Real-Time AI Hackathon** to demonstrate real-time streaming intelligence for India's cold chain logistics.

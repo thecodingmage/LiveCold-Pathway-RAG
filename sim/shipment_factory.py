@@ -1,5 +1,8 @@
-# sim/shipment_factory.py
-# Generates demo shipments with guaranteed diversity of scenarios for hackathon.
+"""
+LiveCold shipment factory.
+Builds the demo fleet of 25 shipments with a guaranteed mix of
+temperature scenarios (stable, drift, critical, cold drift).
+"""
 
 import random
 from datetime import datetime

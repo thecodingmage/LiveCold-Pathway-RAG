@@ -1,4 +1,8 @@
-# sim/gps_simulator.py
+"""
+LiveCold GPS simulator.
+Publishes simulated truck positions to livecold/gps and moves diverted
+trucks toward their assigned hub when a livecold/divert order arrives.
+"""
 
 import time
 import json

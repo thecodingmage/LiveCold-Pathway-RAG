@@ -17,6 +17,7 @@ import litellm
 from dotenv import load_dotenv
 from core.anomaly_detector import detector as anomaly_detector
 from core.alert_notifier import notifier as alert_notifier
+from core.health_check import run_health_checks, summarize
 
 load_dotenv()
 
@@ -1076,13 +1077,16 @@ def api_sop_status():
 
 @app.route("/health")
 def health():
-    """Health check endpoint for production readiness."""
+    """Readiness report: uptime, live state, and configuration validation."""
+    config_results = run_health_checks(probe_mqtt=False)
+    config_summary = summarize(config_results)
     return jsonify({
-        "status": "healthy",
+        "status": "healthy" if config_summary["fail"] == 0 else "degraded",
         "uptime_seconds": round(time.time() - start_time),
         "shipments_active": len(shipments),
         "alerts_count": len(alerts),
         "mqtt_broker": BROKER,
+        "config_checks": config_summary,
     })
 
 

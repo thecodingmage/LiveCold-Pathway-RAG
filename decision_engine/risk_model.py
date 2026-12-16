@@ -1,3 +1,9 @@
+"""
+LiveCold risk model.
+Converts a shipment's temperature deviation and time spent outside the
+safe range into a sigmoid-calibrated spoilage probability in (0, 1).
+"""
+
 import math
 
 

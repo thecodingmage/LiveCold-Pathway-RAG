@@ -19,9 +19,9 @@ import logging
 
 log = logging.getLogger("sop_parser")
 
-# Path to the SOP file (relative to project root)
+# Path to the SOP document: <project_root>/watched_docs/cold_chain_SOP.txt
 SOP_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "watched_docs",
     "cold_chain_SOP.txt",
 )

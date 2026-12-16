@@ -7,6 +7,7 @@ Usage:
     python main.py metrics      # Run metrics pipeline standalone demo
     python main.py full         # Run full integrated Pathway pipeline
     python main.py mqtt         # Start MQTT pipeline listener (requires MQTT broker)
+    python main.py health       # Validate configuration and runtime readiness
     python main.py sim-temp     # Start temperature simulator (requires MQTT broker)
     python main.py sim-gps      # Start GPS simulator (requires MQTT broker)
     python main.py sim-reefer   # Start reefer telemetry simulator
@@ -21,7 +22,7 @@ import sys
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
-        print("Available commands: rag, rag-v2, metrics, full, mqtt, sim-temp, sim-gps, sim-reefer, sim-door, sim-all, dashboard")
+        print("Available commands: rag, rag-v2, metrics, full, mqtt, health, sim-temp, sim-gps, sim-reefer, sim-door, sim-all, dashboard")
         return
 
     command = sys.argv[1].lower()
@@ -68,6 +69,11 @@ def main():
     elif command == "mqtt":
         from pipeline.livecold_pipeline import start_pipeline
         start_pipeline()
+
+    elif command == "health":
+        # Validate configuration and runtime readiness; exit code 1 on failure.
+        from core.health_check import main as health_main
+        sys.exit(health_main(sys.argv[2:]))
 
     elif command == "sim-temp":
         from sim.temp_simulator import main as sim_main

@@ -1,3 +1,10 @@
+"""
+LiveCold diversion optimizer.
+Decides between continuing to the destination and diverting to a cold
+storage hub by comparing the expected cargo loss of continuing against
+the total cost of diverting. Supports "cost" and "eco" objective modes.
+"""
+
 # ── Constants (easy to tune without diving into logic) ─────────────────────────
 FUEL_COST_PER_KM = 40          # ₹ per km of diversion
 EMISSION_FACTOR = 0.25         # kg CO₂ per km

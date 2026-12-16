@@ -1,3 +1,9 @@
+"""
+LiveCold temperature simulator.
+Publishes simulated reefer temperature readings for every shipment to
+the livecold/temp MQTT topic on a fixed interval.
+"""
+
 import time
 import json
 import random
