@@ -14,7 +14,7 @@ if ! lsof -i :1883 > /dev/null 2>&1; then
     # Check if Mosquitto is already running
     if ! pgrep -x "mosquitto" > /dev/null; then
         echo "⚠️  Starting Mosquitto..."
-        /opt/homebrew/sbin/mosquitto -d 2>/dev/null || brew services start mosquitto
+        mosquitto -c mosquitto.conf -d
         sleep 2
     fi
 fi

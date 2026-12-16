@@ -1,5 +1,4 @@
 services:
-  # MQTT Broker
   mosquitto:
     image: eclipse-mosquitto:2
     ports:
@@ -8,16 +7,15 @@ services:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
     restart: unless-stopped
 
-  # LiveCold Application (Dashboard + Pipeline + Simulators)
   livecold:
     build: .
-    image: tarun1948/livecold:latest
     ports:
       - "5050:5050"
     env_file:
       - .env
     environment:
-      - MQTT_HOST=mosquitto
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
     depends_on:
       - mosquitto
     restart: unless-stopped

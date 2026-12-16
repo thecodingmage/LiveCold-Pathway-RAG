@@ -1,8 +1,9 @@
 [project]
-name = "livecold-hackathon"
-version = "0.1.0"
-description = "Add your description here"
+name = "LiveCold"
+version = "1.0.0"
+description = "Real-time cold-chain monitoring and decision support"
 readme = "README.md"
+authors = [{name = "Deeptangshu Das", email = "deeperos2006@gmail.com"}]
 requires-python = ">=3.11"
 dependencies = [
     "pathway[all]",
